@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song DNA</title>
+<style>
+  :root { --accent: #7c5cff; --bg: #0c0c10; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.1); --text: #f4f4f7; --muted: #9a9aa8; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; min-height: 100vh; }
+  .ambient { position: fixed; inset: 0; z-index: -1; background:
+      radial-gradient(900px 600px at 15% -10%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%),
+      radial-gradient(700px 500px at 100% 110%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%); transition: background 1s; }
+  header { display: flex; align-items: center; gap: 16px; padding: 22px 32px; }
+  .logo { font-weight: 800; letter-spacing: -.02em; font-size: 18px; }
+  .logo span { color: var(--accent); filter: brightness(1.4); }
+  form { margin-left: auto; display: flex; gap: 8px; }
+  input { background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 9px 16px; width: 300px; font: inherit; outline: none; }
+  input:focus { border-color: var(--accent); }
+  button, .btn { background: var(--text); color: #111; border: 0; border-radius: 999px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+  main { max-width: 1120px; margin: 0 auto; padding: 8px 32px 80px; display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; gap: 28px; } header { flex-wrap: wrap; } input { width: 100%; } form { width: 100%; margin: 0; } .now { position: static; display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; } .now .art { width: 130px; flex: none; } .now .txt { flex: 1; min-width: 0; } .now h1 { margin-top: 0; font-size: 22px; } .now .bar, .now .status { flex-basis: 100%; } .now button { margin-top: 14px; } }
+
+  .now { position: sticky; top: 24px; }
+  .art { width: 100%; max-width: 420px; aspect-ratio: 1; border-radius: 14px; background: var(--card); object-fit: cover; box-shadow: 0 30px 70px rgba(0,0,0,.55); display: block; }
+  .now h1 { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; margin-top: 20px; }
+  .now .artist { color: var(--muted); margin-top: 4px; }
+  .now .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .bar { height: 4px; background: var(--line); border-radius: 4px; margin-top: 18px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--text); border-radius: 4px; transition: width .4s linear; }
+  .status { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; }
+  .dot.off { background: #666; }
+
+  section { margin-bottom: 44px; }
+  h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; opacity: .8; }
+
+  /* Sample DNA */
+  .dna { position: relative; padding-left: 28px; }
+  .dna::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: linear-gradient(var(--accent), transparent); border-radius: 2px; opacity: .8; }
+  .lane { margin-bottom: 22px; position: relative; }
+  .lane::before { content: ""; position: absolute; left: -24px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+  .lane h3 { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .lane h3 span { color: var(--muted); font-weight: 400; }
+  .cards { display: flex; gap: 14px; flex-wrap: wrap; }
+  .sample { width: 200px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; cursor: pointer; transition: transform .2s, border-color .2s, background .2s; position: relative; user-select: none; }
+  .sample:hover, .sample.on { transform: translateY(-3px); border-color: var(--accent); background: rgba(255,255,255,.1); }
+  .sample .cover { width: 100%; aspect-ratio: 1; border-radius: 9px; background: #222 center/cover; position: relative; overflow: hidden; }
+  .sample .cover::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.0); transition: background .2s; }
+  .sample:hover .cover::after, .sample.on .cover::after { background: rgba(0,0,0,.45); }
+  .eq { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; z-index: 2; opacity: 0; transition: opacity .2s; }
+  .sample.on .eq { opacity: 1; }
+  .eq b { width: 5px; height: 28px; background: #fff; border-radius: 3px; animation: eq 0.9s ease-in-out infinite; transform-origin: center; }
+  .eq b:nth-child(2) { animation-delay: -.3s; } .eq b:nth-child(3) { animation-delay: -.6s; } .eq b:nth-child(4) { animation-delay: -.15s; }
+  @keyframes eq { 0%,100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+  .hint { position: absolute; left: 8px; bottom: 8px; z-index: 2; font-size: 11px; background: rgba(0,0,0,.6); border-radius: 999px; padding: 2px 9px; opacity: 0; transition: opacity .2s; }
+  .sample:hover .hint:not(.hide) { opacity: 1; } .sample.on .hint { opacity: 0 !important; }
+  .sample .t { font-weight: 600; margin-top: 9px; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sample .a { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sample .y { color: var(--muted); font-size: 12px; opacity: .8; display: flex; justify-content: space-between; align-items: center; }
+  .sample .y a { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 14px; background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; }
+  .empty a { color: var(--text); }
+
+  /* Credits */
+  .group { margin-bottom: 22px; }
+  .group h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .people { display: flex; flex-wrap: wrap; gap: 8px; }
+  .person { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; color: inherit; text-decoration: none; transition: border-color .2s, background .2s; }
+  .person:hover { border-color: var(--accent); background: rgba(255,255,255,.1); }
+  .person b { font-weight: 600; display: block; }
+  .person span { font-size: 12px; color: var(--muted); }
+
+  .skel { height: 56px; border-radius: 12px; background: linear-gradient(90deg, var(--card), rgba(255,255,255,.12), var(--card)); background-size: 200% 100%; animation: sh 1.3s infinite; margin-bottom: 10px; }
+  @keyframes sh { to { background-position: -200% 0; } }
+
+  .center { grid-column: 1 / -1; text-align: center; padding: 80px 0; }
+  .center h1 { font-size: 34px; letter-spacing: -.03em; margin-bottom: 10px; }
+  .center p { color: var(--muted); max-width: 520px; margin: 0 auto 22px; }
+  ol { text-align: left; max-width: 560px; margin: 0 auto 24px; color: var(--muted); padding-left: 20px; }
+  ol li { margin-bottom: 6px; } code { background: var(--card); padding: 1px 6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding-bottom: 30px; }
+
+  /* Widget mode: open /?widget=1 (or click "Pop out") for a small always-on-top style window */
+  .popout { margin-left: 4px; background: var(--card); color: var(--text); border: 1px solid var(--line); }
+  body.widget header { padding: 12px 16px; } body.widget form, body.widget .popout { display: none; }
+  body.widget header::after { content: "Full view ↗"; margin-left: auto; font-size: 12px; color: var(--muted); cursor: pointer; }
+  body.widget main { grid-template-columns: 1fr; gap: 18px; padding: 0 16px 24px; }
+  body.widget .now { position: static; display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; }
+  body.widget .now .art { width: 84px; flex: none; border-radius: 10px; box-shadow: none; } body.widget .now .txt { flex: 1; min-width: 0; }
+  body.widget .now h1 { font-size: 17px; margin: 0; } body.widget .now .artist { font-size: 13px; margin: 0; } body.widget .now .meta { display: none; }
+  body.widget .now .bar, body.widget .now .status { flex-basis: 100%; }
+  body.widget section { margin-bottom: 22px; } body.widget .dna { padding-left: 22px; } body.widget .lane::before { left: -19px; }
+  body.widget .cards { gap: 10px; } body.widget .sample { width: calc(50% - 5px); padding: 8px; } body.widget .sample .t { font-size: 13px; }
+  body.widget .person { padding: 6px 11px; } body.widget .center { padding: 40px 0; } body.widget .center h1 { font-size: 22px; }
+  body.widget footer { display: none; } body.widget { min-height: 0; } body.widget header { cursor: grab; }
+
+  .orig { margin-bottom: 18px; } .orig-row { display: flex; gap: 14px; align-items: flex-end; }
+  .orig-side { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 6px; }
+  .tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; background: rgba(255,255,255,.12); border: 1px solid var(--accent); padding: 2px 10px; border-radius: 999px; font-weight: 700; }
+  button.more { font-size: 13px; padding: 7px 14px; }
+  .flips { margin-top: 14px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .flips[hidden] { display: none; } .flips-h { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .flips .sample { width: 170px; }
+  body.widget .orig-row { align-items: flex-start; } body.widget .flips .sample { width: calc(50% - 5px); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; font-size: 13px; z-index: 9; max-width: 90vw; }
+</style>
+</head>
+<body>
+<div class="ambient" id="ambient"></div>
+<header>
+  <div class="logo">Song <span>DNA</span></div>
+  <form id="search"><input id="q" placeholder="Look up a song" autocomplete="off"><button class="ghost">Look up</button></form>
+  <button class="popout ghost" id="popout" title="Open as a small widget window">Pop out ⧉</button>
+</header>
+<main id="main"></main>
+<footer>Credits from MusicBrainz &amp; Genius · previews from Apple · now playing from Spotify</footer>
+<audio id="player" preload="none"></audio>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const isWidget = new URLSearchParams(location.search).has('widget');
+if (isWidget) document.body.classList.add('widget');
+const later = (fn, ms) => (state.pip || window).setTimeout(fn, ms);
+function toast(msg) { const t = h('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), 7000); }
+
+// Always-on-top widget: Chrome/Edge "Document Picture-in-Picture" floats real page content above all other windows.
+async function popOut() {
+  if (state.pip) { state.pip.focus(); return; }
+  const fallback = () => window.open('/?widget=1', 'songdna-widget', 'popup=yes,width=400,height=680');
+  if (!('documentPictureInPicture' in window)) {
+    fallback(); toast('Only Chrome and Edge can keep the widget on top of other windows. Opened a normal small window instead.'); return;
+  }
+  try {
+    const pip = await documentPictureInPicture.requestWindow({ width: 400, height: 680 });
+    state.pip = pip;
+    for (const st of document.querySelectorAll('style')) pip.document.head.append(st.cloneNode(true));
+    pip.document.title = 'Song DNA';
+    pip.document.body.className = 'widget';
+    pip.document.documentElement.style.setProperty('--accent', getComputedStyle(document.documentElement).getPropertyValue('--accent'));
+    const amb = $('#ambient'), header = $('header'), mainEl = $('#main');
+    const note = h('div', { class: 'center' }, h('h1', {}, 'Widget is floating'), h('p', {}, 'Song DNA is open in an always-on-top window.'), h('button', { onclick: () => pip.close() }, 'Bring it back here'));
+    document.querySelector('footer').before(note);
+    pip.document.body.append(amb, header, mainEl);
+    header.addEventListener('click', (e) => { if (e.target === header && state.pip) { pip.close(); window.focus(); } });
+    pip.addEventListener('pagehide', () => {
+      state.pip = null; stopAll();
+      document.body.insertBefore(amb, note); document.body.insertBefore(header, note); document.body.insertBefore(mainEl, note); note.remove();
+    });
+  } catch (e) { state.pip = null; fallback(); toast('Could not open the floating widget (' + (e.message || e) + '). Opened a normal small window instead.'); }
+}
+$('#popout').addEventListener('click', popOut);
+
+// Inside the native menu-bar app: report content height (window fits itself) and let the header drag the window.
+if (window.webkit?.messageHandlers?.size) {
+  let last = 0, timer = null;
+  window.__reportSize = (force) => {
+    const ht = Math.ceil(document.body.getBoundingClientRect().height);
+    if (force || Math.abs(ht - last) > 2) { last = ht; webkit.messageHandlers.size.postMessage(ht); }
+  };
+  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => window.__reportSize(), 120); }).observe(document.body);
+  document.querySelector('header').addEventListener('mousedown', (e) => {
+    if (!e.target.closest('button, a, input')) webkit.messageHandlers.drag.postMessage(1);
+  });
+}
+document.querySelector('header').addEventListener('click', (e) => { if (isWidget && e.target.tagName === 'HEADER') window.open('/', '_blank'); });
+const main = $('#main'), player = $('#player');
+let state = { track: null, shownKey: null, progress: 0, duration: 0, at: 0, playing: false, manual: false };
+
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.style.cssText = v; else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+};
+const api = async (p) => { const r = await fetch(p); return { status: r.status, json: await r.json().catch(() => ({})) }; };
+
+/* ---------- audio: hover to hear, fade in/out ---------- */
+let fadeTimer = null, fadeWin = window, activeCard = null;
+const clearFade = () => fadeWin.clearInterval(fadeTimer);
+function fadeTo(target, ms, done) {
+  clearFade(); fadeWin = state.pip || window; // the floating window's timers are never throttled
+  const start = player.volume, steps = 12; let i = 0;
+  fadeTimer = fadeWin.setInterval(() => {
+    i++; player.volume = Math.max(0, Math.min(1, start + (target - start) * (i / steps)));
+    if (i >= steps) { clearFade(); done && done(); }
+  }, ms / steps);
+}
+function playSample(card, url) {
+  if (activeCard && activeCard !== card) activeCard.classList.remove('on');
+  activeCard = card; card.classList.add('on');
+  player.src = url; player.volume = 0;
+  player.play().then(() => fadeTo(0.9, 400)).catch(() => {});
+}
+function stopSample(card) {
+  card.classList.remove('on');
+  if (activeCard === card) { activeCard = null; fadeTo(0, 250, () => player.pause()); }
+}
+
+function sampleCard(s, role) {
+  const p = s.preview;
+  const card = h('div', { class: 'sample' },
+    h('div', { class: 'cover', style: p?.art ? `background-image:url(${p.art})` : '' },
+      h('div', { class: 'eq' }, h('b'), h('b'), h('b'), h('b')),
+      h('div', { class: 'hint' + (p ? '' : ' hide') }, p ? 'Hover to listen' : '')),
+    h('div', { class: 't' }, s.title),
+    h('div', { class: 'a' }, s.artist),
+    h('div', { class: 'y' }, h('span', {}, p ? [s.year || (p.year ? 'Apple Music ' + p.year : ''), p.album].filter(Boolean).join(' · ') : (s.year ? s.year + ' · no preview' : 'No preview found')),
+      h('a', { href: 'https://open.spotify.com/search/' + encodeURIComponent(s.title + ' ' + s.artist), target: '_blank', rel: 'noopener', title: 'Find on Spotify', onclick: (e) => e.stopPropagation() }, '↗')));
+  if (p) {
+    card.addEventListener('mouseenter', () => playSample(card, p.url));
+    card.addEventListener('mouseleave', () => stopSample(card));
+    card.addEventListener('click', () => (card.classList.contains('on') ? stopSample(card) : playSample(card, p.url))); // touch / click fallback
+  }
+  return card;
+}
+
+/* ---------- rendering ---------- */
+function lane(title, sub, list) {
+  return h('div', { class: 'lane' }, h('h3', {}, title, ' ', h('span', {}, sub)), h('div', { class: 'cards' }, list.map((s) => sampleCard(s))));
+}
+
+function originalBlock(s, track) {
+  const panel = h('div', { class: 'flips', hidden: true });
+  const btn = h('button', { class: 'more ghost' }, 'See more ▾');
+  let loaded = false, loading = false;
+  btn.addEventListener('click', async () => {
+    if (loading) return;
+    if (loaded) { panel.hidden = !panel.hidden; btn.textContent = panel.hidden ? 'See more ▾' : 'Hide ▴'; return; }
+    loading = true; btn.textContent = 'Loading…'; panel.hidden = false;
+    panel.replaceChildren(h('div', { class: 'skel', style: 'width:260px' }));
+    try {
+      const isG = /^g\d+$/.test(s.id || ''), isMb = /^[0-9a-f-]{36}$/.test(s.id || '');
+      const q = new URLSearchParams({ gid: isG ? s.id : '', mbid: isMb ? s.id : '', title: s.title, artist: s.artist,
+        exclude: track.title.replace(/\s*[\(\[].*?[\)\]]/g, '').trim(), excludeArtist: track.artists[0] || '' });
+      const { json } = await api('/api/flips?' + q);
+      const list = json.flips || [];
+      loaded = true;
+      panel.replaceChildren(list.length
+        ? h('div', {}, h('div', { class: 'flips-h' }, `${list.length} other song${list.length > 1 ? 's' : ''} built on “${s.title}”`), h('div', { class: 'cards' }, list.map((f) => sampleCard(f))))
+        : h('div', { class: 'empty' }, 'No other songs on record flipped this sample yet.'));
+      btn.textContent = 'Hide ▴';
+    } catch {
+      panel.replaceChildren(h('div', { class: 'empty' }, 'Could not load more right now. Try again in a moment.'));
+      btn.textContent = 'See more ▾';
+    }
+    loading = false;
+  });
+  return h('div', { class: 'orig' },
+    h('div', { class: 'orig-row' }, sampleCard(s), h('div', { class: 'orig-side' }, h('span', { class: 'tag' }, 'Original'), btn)), panel);
+}
+
+function renderCredits(slot, data, track, loading) {
+  slot.replaceChildren();
+  if (!data.found) {
+    slot.append(h('div', { class: 'empty' }, `No credits found for this track yet. Try the search box with the exact "title - artist".`));
+    return;
+  }
+  const dna = h('section', {}, h('h2', {}, 'Sample DNA'));
+  const wrap = h('div', { class: 'dna' });
+  if (data.uses.length) wrap.append(h('div', { class: 'lane' }, h('h3', {}, 'Original sample', ' ', h('span', {}, `${data.uses.length} song${data.uses.length > 1 ? 's' : ''} inside this track`)), data.uses.map((u) => originalBlock(u, track))));
+  if (data.usedBy.length) wrap.append(lane('Sampled by', 'newer songs built on this one', data.usedBy));
+  if (!data.uses.length && !data.usedBy.length) {
+    dna.append(h('div', { class: 'empty' }, 'No samples on record for this song. ',
+      data.source === 'musicbrainz' ? h('span', {}, 'MusicBrainz is patchy on samples; add a free Genius token in ', h('code', {}, '.env'), ' for far better coverage.') : ''));
+  } else dna.append(wrap);
+  slot.append(dna);
+
+  const cred = h('section', {}, h('h2', {}, 'Credits', h('small', {}, data.match ? `matched “${data.match.title}” by ${data.match.artist}` : ''), loading ? h('small', {}, '· adding more from MusicBrainz…') : null));
+  if (!data.groups.length) cred.append(h('div', { class: 'empty' }, 'No contributor credits on record for this song yet. Add a free Genius token in ', h('code', {}, '.env'), ' to pull credits from Genius too (it covers lots of indie and rap releases).'));
+  for (const g of data.groups) {
+    cred.append(h('div', { class: 'group' }, h('h3', {}, g.role),
+      h('div', { class: 'people' }, g.people.map((p) =>
+        h('a', { class: 'person', href: p.id ? 'https://musicbrainz.org/artist/' + p.id : (p.url || 'https://genius.com/search?q=' + encodeURIComponent(p.name)), target: '_blank', rel: 'noopener' }, h('b', {}, p.name), h('span', {}, p.roles.join(' · ')))))));
+  }
+  if (data.versions?.length) {
+    cred.append(h('div', { class: 'group' }, h('h3', {}, 'Related versions'),
+      h('div', { class: 'people' }, data.versions.map((v) => h('span', { class: 'person' }, h('b', {}, v.title), h('span', {}, `${v.kind} · ${v.artist}`))))));
+  }
+  slot.append(cred);
+}
+
+function setAccent(url) {
+  if (!url) return;
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data; let best = null, bs = -1;
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, g, b] = [d[i], d[i + 1], d[i + 2]], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+        const score = sat * 2 + mx / 255 * (mx > 60 ? 1 : 0);
+        if (score > bs) { bs = score; best = [r, g, b]; }
+      }
+      if (best) for (const d of [document, state.pip?.document].filter(Boolean)) d.documentElement.style.setProperty('--accent', `rgb(${best.join(',')})`);
+    } catch {}
+  };
+  img.src = url;
+}
+
+async function show(track, { manual = false } = {}) {
+  const key = track.id || (track.title + '|' + track.artists.join(','));
+  if (state.shownKey === key) return;
+  state.shownKey = key; state.manual = manual;
+  stopAll();
+  const slot = h('div', {}, h('section', {}, h('h2', {}, 'Looking up the DNA…'), h('div', { class: 'skel' }), h('div', { class: 'skel', style: 'width:70%' })));
+  const bar = h('i'), status = h('div', { class: 'status' });
+  const left = h('div', { class: 'now' },
+    track.art ? h('img', { class: 'art', src: track.art, alt: '' }) : h('div', { class: 'art' }),
+    h('div', { class: 'txt' }, h('h1', {}, track.title), h('div', { class: 'artist' }, track.artists.join(', ')),
+      track.album ? h('div', { class: 'meta' }, [track.album, track.year].filter(Boolean).join(' · ')) : null),
+    manual ? null : h('div', { class: 'bar' }, bar), status);
+  state.bar = manual ? null : bar; state.status = status;
+  main.replaceChildren(left, slot);
+  setAccent(track.art);
+  updateStatus();
+
+  const q = new URLSearchParams({ title: track.title, artist: track.artists[0] || '', isrc: track.isrc || '' });
+  try {
+    // 1) quick Genius pass (~1s), 2) full MusicBrainz + Genius merge
+    const fastQ = new URLSearchParams(q); fastQ.set('fast', '1');
+    let early = false;
+    api('/api/credits?' + fastQ).then(({ json }) => {
+      if (state.shownKey === key && !early && json.found && json.partial) { early = true; renderCredits(slot, json, track, true); }
+    }).catch(() => {});
+    const { json } = await api('/api/credits?' + q);
+    if (state.shownKey !== key) return; // user moved on
+    if (json.error) throw new Error(json.error);
+    early = true;
+    renderCredits(slot, json, track, false);
+  } catch (e) {
+    if (state.shownKey === key && !slot.querySelector('.person, .sample')) slot.replaceChildren(h('div', { class: 'empty' }, 'Lookup hiccup (' + e.message + '). MusicBrainz limits requests, so give it a few seconds and retry.'));
+  }
+}
+function stopAll() { clearFade(); player.pause(); activeCard = null; }
+function updateStatus() {
+  if (!state.status) return;
+  state.status.replaceChildren(h('span', { class: 'dot' + (state.playing ? '' : ' off') }), state.manual ? 'Manual lookup' : state.playing ? 'Playing on Spotify' : 'Paused');
+}
+
+/* ---------- polling ---------- */
+async function poll() {
+  let delay = 3000;
+  try {
+    if (state.manual) return later(poll, 3000); // manual lookup pinned until "back to Spotify"
+    const { status, json } = await api('/api/now');
+    if (status === 401) return setup(true);
+    if (status === 429) delay = (json.retry || 5) * 1000;
+    else if (json.title) {
+      state.playing = json.playing; state.progress = json.progress; state.duration = json.duration; state.at = Date.now();
+      await show(json); updateStatus();
+    } else if (!state.shownKey) idle(json.note);
+  } catch {}
+  later(poll, delay);
+}
+setInterval(() => {
+  if (!state.bar || !state.duration) return;
+  const p = state.progress + (state.playing ? Date.now() - state.at : 0);
+  state.bar.style.width = Math.min(100, (p / state.duration) * 100) + '%';
+}, 400);
+
+function idle(note) {
+  main.replaceChildren(h('div', { class: 'center' }, h('h1', {}, 'Nothing playing'), h('p', {}, (note ? note + '. ' : '') + 'Play a song in Spotify (any device) and its credits and samples appear here. Or look one up above.')));
+}
+
+async function setup(needLogin) {
+  const { json } = await api('/api/status');
+  if (!json.configured) {
+    main.replaceChildren(h('div', { class: 'center' }, h('h1', {}, 'Connect Spotify'), h('p', {}, 'One-time setup, about two minutes:'),
+      h('ol', {}, h('li', {}, 'Open ', h('a', { href: 'https://developer.spotify.com/dashboard', target: '_blank', style: 'color:var(--text)' }, 'developer.spotify.com/dashboard'), ' and create an app.'),
+        h('li', {}, 'Add this Redirect URI: ', h('code', {}, json.redirect)), h('li', {}, 'Tick “Web API”, save, and copy the Client ID.'),
+        h('li', {}, 'Put it in a file named ', h('code', {}, '.env'), ': ', h('code', {}, 'SPOTIFY_CLIENT_ID=your_id')),
+        h('li', {}, h('b', { style: 'color:var(--text)' }, 'Recommended: '), 'create a free API client at ', h('a', { href: 'https://genius.com/api-clients', target: '_blank', style: 'color:var(--text)' }, 'genius.com/api-clients'), ', click “Generate Access Token”, and add ', h('code', {}, 'GENIUS_TOKEN=your_token'), ' to ', h('code', {}, '.env'), '. It fills in credits and samples that MusicBrainz is missing.'),
+        h('li', {}, 'Restart the server (', h('code', {}, 'node server.js'), ') and reload this page.')),
+      h('p', {}, 'Meanwhile the search box above works without Spotify.')));
+    return;
+  }
+  main.replaceChildren(h('div', { class: 'center' }, h('h1', {}, 'Connect Spotify'), h('p', {}, 'Sign in once so Song DNA can see what you are playing. It only gets read access to your current track.'), h('a', { class: 'btn', href: '/login' }, 'Connect Spotify'), json.genius ? null : h('p', { style: 'margin-top:22px;font-size:13px' }, 'Tip: add a free ', h('a', { href: 'https://genius.com/api-clients', target: '_blank', style: 'color:var(--text)' }, 'Genius token'), ' as ', h('code', {}, 'GENIUS_TOKEN'), ' in ', h('code', {}, '.env'), ' for much fuller credits and samples.')));
+}
+
+$('#search').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#q').value.trim(); if (!v) return;
+  const m = v.split(/\s+[-–—]\s+|\s+by\s+/i);
+  const title = m[0].trim(), artist = (m[1] || '').trim();
+  state.shownKey = null; state.playing = false;
+  show({ id: null, title, artists: artist ? [artist] : [], art: null, isrc: null }, { manual: true });
+  main.querySelector('.now')?.append(h('button', { class: 'ghost', style: 'margin-top:16px', onclick: () => { state.manual = false; state.shownKey = null; $('#q').value = ''; } }, '← Back to what’s playing'));
+});
+
+(async () => {
+  const { json } = await api('/api/status');
+  if (!json.configured || !json.loggedIn) return setup();
+  poll();
+})();
+</script>
+</body>
+</html>

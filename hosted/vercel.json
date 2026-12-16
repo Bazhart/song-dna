@@ -1,0 +1,3 @@
+{
+  "functions": { "api/now.js": { "maxDuration": 20 }, "api/bg.js": { "maxDuration": 20 } }
+}

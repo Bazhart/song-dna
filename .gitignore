@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.tokens.json
+.cache.json
+node_modules/
+.vercel/
+menubar/SongDNA.app/
+.DS_Store
